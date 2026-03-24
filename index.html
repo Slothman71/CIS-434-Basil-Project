@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pantry App</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Pantry App</h1>
+      <p>Track pantry ingredients and recipes.</p>
+    </header>
+
+    <main class="grid">
+      <section class="panel">
+        <h2>Pantry Ingredients</h2>
+
+        <form id="ingredient-form" class="form">
+          <input type="hidden" id="ingredient-id" />
+          <input id="ingredient-name" type="text" placeholder="Ingredient name" required />
+          <input id="ingredient-qty" type="number" min="0" step="0.001" placeholder="Quantity" required />
+          <input id="ingredient-unit" type="text" placeholder="Unit (cups, oz, tbsp...)" required />
+
+          <div class="button-row">
+            <button type="submit">Save Ingredient</button>
+            <button type="button" id="ingredient-cancel" class="secondary">Cancel</button>
+          </div>
+        </form>
+
+        <div id="ingredient-list" class="list"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Recipes</h2>
+
+        <form id="recipe-form" class="form">
+          <input type="hidden" id="recipe-id" />
+          <input id="recipe-name" type="text" placeholder="Recipe name" required />
+          <textarea id="recipe-notes" placeholder="Recipe notes (optional)"></textarea>
+
+          <div class="subsection">
+            <div class="subsection-header">
+              <h3>Recipe Ingredients</h3>
+            </div>
+
+            <div class="recipe-add-row">
+              <select id="recipe-ingredient-select"></select>
+              <input
+                id="recipe-ingredient-qty"
+                type="number"
+                min="0"
+                step="0.001"
+                placeholder="Amount needed"
+              />
+              <button type="button" id="add-recipe-ingredient">Add to Recipe</button>
+            </div>
+
+            <div id="recipe-ingredient-preview" class="recipe-items"></div>
+          </div>
+
+          <div class="button-row">
+            <button type="submit">Save Recipe</button>
+            <button type="button" id="recipe-cancel" class="secondary">Cancel</button>
+          </div>
+        </form>
+
+        <div id="recipe-list" class="list"></div>
+      </section>
+    </main>
+
+    <div id="message" class="message"></div>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
