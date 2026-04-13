@@ -1,0 +1,204 @@
+Requirements: Try to add all requirements but requirements with H priority flags MUST be implemented
+
+***Pantry Management Requirements***
+FR‑1: Add Ingredient (H)
+The system shall allow the user to add a new ingredient by entering its name, quantity, and unit.
+
+FR‑2: Edit Ingredient (H)
+The system shall allow the user to modify an existing ingredient’s name, quantity, or unit.
+
+FR‑3: Delete Ingredient (H)
+The system shall allow the user to delete an ingredient from the pantry.
+
+FR‑4: View Pantry Inventory (H)
+The system shall display a complete list of all ingredients currently stored in the pantry.
+
+FR‑5: Low‑Stock Alerts (M)
+The system shall notify the user when an ingredient’s quantity falls below a user‑defined threshold.
+
+FR‑6: Search Ingredients (M)
+The system shall allow the user to search for ingredients by name.
+
+FR‑7: Sort and Filter Ingredients (L)
+The system shall allow the user to sort or filter ingredients by name, quantity, or unit
+
+***Recipe Management Requirements***
+FR‑8: Create Recipe (H)
+The system shall allow the user to create a recipe by entering its name, description, and servings.
+
+FR‑9: Add Ingredients to Recipe (H)
+The system shall allow the user to add one or more ingredients to a recipe, including required quantity and unit.
+
+FR‑10: Edit Recipe (H)
+The system shall allow the user to modify recipe details, including ingredients and serving size.
+
+FR‑11: Delete Recipe (H)
+The system shall allow the user to delete a recipe.
+
+FR‑12: View Recipe List (H)
+The system shall display a list of all recipes created by the user.
+
+FR‑13: View Recipe Details (H)
+The system shall display all information for a selected recipe, including required ingredients and quantities.
+
+***Ingredient Deduction Requirements***
+FR‑14: Check Ingredient Availability (H)
+The system shall determine whether the user has sufficient ingredients to cook a selected recipe.
+
+FR‑15: Deduct Ingredients Automatically (H)
+The system shall automatically deduct the required ingredient quantities from the pantry when the user marks a recipe as cooked.
+
+FR‑16: Prevent Deduction if Insufficient Ingredients (H)
+The system shall prevent deduction and notify the user if required ingredients are missing or insufficient.
+
+FR‑17: Log Ingredient Deductions (H)
+The system shall create a DeductionLog entry each time a recipe is cooked.
+
+FR‑18: View Deduction History (M)
+The system shall allow the user to view a history of all ingredient deductions.
+
+***Unit Conversion Requirements***
+FR‑19: Convert Units Automatically (H)
+The system shall convert units between measurement types (e.g., pounds to grams, fl oz to milliliters) when necessary for recipe comparison or deduction.
+
+FR‑20: Maintain Base Units (H)
+The system shall store each ingredient in a base unit (grams, milliliters, or count) to ensure consistent conversions.
+
+FR‑21: Display Converted Values (M)
+The system shall display converted ingredient quantities to the user when needed.
+
+FR‑22: Support Metric and Imperial Systems (H)
+The system shall support both metric and imperial measurement systems based on user preference.
+
+/////FOR FUTURE DATABASE IMPLEMENTATION ONLY/////
+User Account Management Requirements
+FR‑23: Create User Account (M)
+The system shall allow users to create an account with name, email, and password.
+FR‑24: User Login (M)
+The system shall allow users to log in using their email and password.
+FR‑25: Manage User Preferences (M)
+The system shall allow users to set and update their measurement preferences (metric or imperial).
+FR‑26: Shared Household Access (M)
+The system shall allow multiple users to access and update a shared pantry.
+FR‑27: Logout (M)
+The system shall allow users to securely log out of their account.
+
+***Meal Planning and Suggestions Requirements***
+///FOR ADVANCED IMPLEMENTATION
+FR‑28: Suggest Recipes Based on Available Ingredients (M)
+The system shall suggest recipes that can be made with the ingredients currently available in the pantry.
+FR‑29: Suggest Partial‑Match Recipes (L)
+The system shall suggest recipes that require only a small number of additional ingredients.
+FR‑30: Generate Meal Plans (L)
+The system shall allow the user to generate a meal plan for a selected number of days.
+
+FR‑31: Scale Recipes (M)
+The system shall allow the user to scale recipes up or down based on desired servings.
+
+***System Management Requirements***
+FR‑32: Data Validation (H)
+The system shall validate all user input to prevent invalid or incomplete data entries.
+
+FR‑33: Error Messaging (H)
+The system shall display clear error messages when invalid actions occur. Such as:
+Invalid login, invalid ingredient entry, failed deduction, missing data, network issues (if applicable)
+
+FR‑34: Data Persistence (H)
+The system shall store all pantry, recipe, and user data in a persistent database(LOCAL IS FINE FOR NOW).
+
+FR‑35: Backup and Recovery (M)
+The system shall maintain data integrity and support recovery from unexpected failures.
+
+***UI Requirements***
+FR-36: Management Tabs (H)
+All Management (Pantry and Recipe) are in seperate Tabs not just one page
+
+FR-37: UI Vibes (H)
+UI must look unique, less vanilla, and warm feel
+
+FR-38 Drop down menu (H)
+Make use of drop down menus in Pantry Management
+
+
+Test Cases: All test cases must pass before any commit
+
+TC‑01: Add Ingredient
+Test Input: Name = “Flour”, Quantity = 2, Unit = “kg”
+Expected Output: Ingredient added to pantry with quantity stored in base units
+Description
+Verifies that a new ingredient can be added successfully.
+
+
+TC-02: Edit Ingredient Quantity
+Test Input: Edit “Flour” quantity from 2 kg to 1.5 kg
+Expected Output: Ingredient quantity updated correctly
+Description
+Verifies that ingredient quantities can be modified.
+
+TC‑03: Delete Ingredient
+Test Input: Delete ingredient “Flour”
+Expected Output: Ingredient removed from pantry
+Description
+Verifies deletion of an existing pantry item.
+
+TC‑04: Create Recipe
+Test Input: Recipe name, servings, and ingredients
+Expected Output: Recipe saved and visible in recipe list
+Description
+Confirms successful recipe creation.
+
+TC‑05: Check Ingredient Availability (Sufficient)
+Test Input: Cook recipe with sufficient pantry ingredients
+Expected Output: System confirms recipe can be cooked
+Description
+Validates availability check when ingredients are sufficient.
+
+TC‑06: Check Ingredient Availability (Insufficient)
+Test Input: Cook recipe with missing ingredients
+Expected Output: System identifies missing ingredients and prevents cooking
+Description
+Verifies detection of insufficient inventory.
+
+TC‑07: Automatic Ingredient Deduction
+Test Input: Cook recipe with sufficient ingredients
+Expected Output: Correct quantities deducted from pantry
+Description
+Confirms inventory updates after cooking.
+
+TC‑08: Prevent Deduction When Insufficient
+Test Input: Attempt cooking with insufficient ingredients
+Expected Output: No deduction occurs; error message shown
+Description
+Ensures inventory remains unchanged on failure.
+
+TC‑09: Unit Conversion Accuracy
+Test Input: Ingredient in grams, recipe requires kilograms
+Expected Output: Correct conversion and comparison
+Description
+Verifies unit normalization and conversion logic.
+
+TC‑10: Deduction Logging
+Test Input: Cook a recipe successfully
+Expected Output: Deduction log entry created
+Description
+Confirms deduction history is recorded.
+
+TC‑11: Ingredients with invalid quantity
+Test Input: Name = sugar, quantity = -2, Unit kg
+Expected Output: System displays error message, ingredient not added
+Description
+Verifies that negative quantities are rejected.
+
+TC‑12:add exact duplicate ingredient
+Test Input: Add ingredient “Flour” when it already exists
+Expected Output: System prevents exact duplication/ updates existing entry ?
+Description
+Ensures duplicate ingredients are handled correctly.
+
+TC‑13: delete non-existing ingredient
+Test Input: Delete ingredient “salt”
+Expected Output: System displays error or does nothing safely?
+Description
+Ensures the system handles deletion of missing items gracefully.
+
+
