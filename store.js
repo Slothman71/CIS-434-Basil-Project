@@ -248,6 +248,23 @@ class Store {
     existing.displayUnit = unit;           // ✅ user-selected unit
     existing.servingLabel = servingLabel || null;
 
+
+    // Update changes to recipe ingredients
+    for (const recipe of this.state.recipes) {
+      for (const ri of recipe.ingredients) {
+        if (ri.ingredientId === existing.id) {
+          ri.ingredientName = name;
+
+          // ✅ Update serving label (count-based ingredients)
+          if (existing.baseUnit === 'count') {
+            ri.servingLabel = existing.servingLabel || null;
+          }
+
+        }
+      }
+    }
+
+
     this.save();
 
     return {
@@ -382,7 +399,7 @@ class Store {
     const shortages = this.checkAvailabilityCore(recipeId);
 
     const missing = shortages
-      .map(({ req, pantryItem,type }) => this.formatShortage(req, pantryItem, type))
+      .map(({ req, pantryItem, type }) => this.formatShortage(req, pantryItem, type))
       .filter(Boolean);
 
     return {
@@ -397,7 +414,7 @@ class Store {
 
     // ✅ Get ALL shortages at once
     const shortages = this.checkAvailabilityCore(recipeId)
-      .map(({ req, pantryItem,type }) => this.formatShortage(req, pantryItem, type))
+      .map(({ req, pantryItem, type }) => this.formatShortage(req, pantryItem, type))
       .filter(Boolean);
 
     // ❌ If ANY shortages exist, abort cooking

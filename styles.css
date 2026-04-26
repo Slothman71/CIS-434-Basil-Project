@@ -2,6 +2,10 @@
   box-sizing: border-box;
 }
 
+.hidden {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
@@ -24,9 +28,103 @@ header p {
   opacity: 0.9;
 }
 
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 16px;
+}
+
+.tab {
+  padding: 8px 16px;
+  border: none;
+  background: #eee;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: #4caf50;
+  color: white;
+}
+
+.tab-page.hidden {
+  display: none;
+}
+
+.fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 32px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+
+  border: 1px solid #cdd4df;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.pantry-layout {
+
+  position: relative;
+
+}
+
+/* Overlay container (covers screen but does not hide list) */
+.pantry-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.35); /* dims left side */
+  z-index: 1000;
+  transition: opacity 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
+  
+
+}
+
+
+/* Overlay visible */
+.pantry-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+
+/* Right-side form panel */
+.pantry-overlay-panel {
+  
+  height: 100%;
+  background: #ffffff;
+  padding: unset;
+  overflow-y: auto;
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.25);
+
+  
+  /* animation */
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+
+}
+
+/* Panel slides in */
+.pantry-overlay.open .pantry-overlay-panel {
+  transform: translateX(0);
+}
+
+
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 20px;
   padding: 20px;
 }
@@ -109,6 +207,68 @@ button.success {
   margin: 0 0 8px 0;
 }
 
+.card {
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+
+/* Optional visual cue */
+.card {
+  transition: background-color 0.15s ease;
+}
+
+.card.active {
+  background-color: #f9fafc;
+}
+/* Buttons overlay, not part of layout */
+
+.item-actions {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+
+/* Show actions only when active */
+.card.active .item-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Hide recipe details by default */
+/* Collapsed state */
+.recipe-details {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-height 0.25s ease,
+    opacity 0.2s ease;
+}
+
+/* Expanded state */
+.card.active .recipe-details {
+  max-height: 500px; /* large enough for content */
+  opacity: 1;
+}
+
+
+/* Keep recipe cards compact */
+.card-title {
+  margin: 0;
+}
+
+
+
+
+
+
 .meta {
   margin: 4px 0;
   color: #4c5667;
@@ -180,10 +340,6 @@ button.success {
 .inline-row select {
   height: 40px;
 }
-
-
-
-
 
 @media (max-width: 980px) {
   .grid {
