@@ -1,80 +1,130 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';"
-    />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pantry App</title>
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <header>
-      <h1>Pantry App</h1>
-      <p>Track pantry ingredients and recipes.</p>
-    </header>
 
-    <main class="grid">
-      <section class="panel">
-        <h2>Pantry Ingredients</h2>
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pantry App</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
 
-        <form id="ingredient-form" class="form">
-          <input type="hidden" id="ingredient-id" />
-          <input id="ingredient-name" type="text" placeholder="Ingredient name" required />
-          <input id="ingredient-qty" type="number" min="0" step="0.001" placeholder="Quantity" required />
-          <input id="ingredient-unit" type="text" placeholder="Unit (cups, oz, tbsp...)" required />
+<body>
+  <header>
+    <h1>Pantry App</h1>
+    <p>Track pantry ingredients and recipes.</p>
+  </header>
 
-          <div class="button-row">
-            <button type="submit">Save Ingredient</button>
-            <button type="button" id="ingredient-cancel" class="secondary">Cancel</button>
+  <main class="grid">
+    <section class="panel">
+      <h2>Pantry Ingredients</h2>
+
+      <form id="ingredient-form" class="form">
+        <input type="hidden" id="ingredient-id" />
+        <input
+          id="ingredient-name"
+          type="text"
+          placeholder="Ingredient name"
+          required
+        />
+        <div class="inline-row">
+          <input
+            id="ingredient-qty"
+            type="number"
+            min="0"
+            step="0.001"
+            placeholder="Quantity"
+            required
+          />
+
+          <select id="ingredient-unit">
+            <optgroup label="Weight">
+              <option value="g">grams (g)</option>
+              <option value="kg">kilograms (kg)</option>
+              <option value="oz">ounces (oz)</option>
+              <option value="lb">pounds (lb)</option>
+            </optgroup>
+
+            <optgroup label="Volume">
+              <option value="ml">milliliters (ml)</option>
+              <option value="l">liters (l)</option>
+              <option value="floz">fluid ounces (fl oz)</option>             
+              <option value="tbsp">tablespoons (tbsp)</option>
+              <option value="cup">cups</option>
+              <option value="pint">pints</option>
+              <option value="gallon">gallons</option>
+            </optgroup>
+
+            <optgroup label="Count">
+              <option value="count">count</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <input 
+          id="ingredient-serving-label" 
+          type="text" 
+          placeholder="Serving label (slice, banana, egg)" 
+          style="display: none"
+        />
+        
+        <div class="button-row">
+          <button type="submit">Save Ingredient</button>
+          <button type="button" id="ingredient-cancel" class="secondary">Cancel</button>
+        </div>
+      </form>
+
+      <div id="ingredient-list" class="list"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Recipes</h2>
+
+      <form id="recipe-form" class="form">
+        <input type="hidden" id="recipe-id" />
+        <input id="recipe-name" type="text" placeholder="Recipe name" required />
+        <textarea id="recipe-notes" placeholder="Recipe notes (optional)"></textarea>
+
+        <div class="subsection">
+          <div class="subsection-header">
+            <h3>Recipe Ingredients</h3>
           </div>
-        </form>
 
-        <div id="ingredient-list" class="list"></div>
-      </section>
-
-      <section class="panel">
-        <h2>Recipes</h2>
-
-        <form id="recipe-form" class="form">
-          <input type="hidden" id="recipe-id" />
-          <input id="recipe-name" type="text" placeholder="Recipe name" required />
-          <textarea id="recipe-notes" placeholder="Recipe notes (optional)"></textarea>
-
-          <div class="subsection">
-            <div class="subsection-header">
-              <h3>Recipe Ingredients</h3>
-            </div>
-
-            <div class="recipe-add-row">
-              <select id="recipe-ingredient-select"></select>
-              <input
-                id="recipe-ingredient-qty"
-                type="number"
-                min="0"
-                step="0.001"
-                placeholder="Amount needed"
-              />
-              <button type="button" id="add-recipe-ingredient">Add to Recipe</button>
-            </div>
-
-            <div id="recipe-ingredient-preview" class="recipe-items"></div>
+          <div class="recipe-add-row">
+            <select id="recipe-ingredient-select">
+              <option value="" disabled selected>Select ingredient</option>
+            </select>
+              <div class="inline-row">
+                <input
+                  id="recipe-ingredient-qty"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  placeholder="Amount needed"
+                />
+                <select id="recipe-ingredient-unit" disabled>
+                  <option value="">Unit</option></select>
+              </div>
+            <button type="button" id="add-recipe-ingredient">Add to Recipe</button>
           </div>
 
-          <div class="button-row">
-            <button type="submit">Save Recipe</button>
-            <button type="button" id="recipe-cancel" class="secondary">Cancel</button>
-          </div>
-        </form>
+          <div id="recipe-ingredient-preview" class="recipe-items"></div>
+        </div>
 
-        <div id="recipe-list" class="list"></div>
-      </section>
-    </main>
+        <div class="button-row">
+          <button type="submit">Save Recipe</button>
+          <button type="button" id="recipe-cancel" class="secondary">Cancel</button>
+        </div>
+      </form>
 
-    <div id="message" class="message"></div>
+      <div id="recipe-list" class="list"></div>
+    </section>
+  </main>
 
-    <script src="renderer.js"></script>
-  </body>
+  <div id="message" class="message"></div>
+
+  <script src="renderer.js"></script>
+</body>
+
 </html>

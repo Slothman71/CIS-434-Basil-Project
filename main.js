@@ -66,6 +66,10 @@ ipcMain.handle('recipe:delete', async (_event, id) => {
   return store.deleteRecipe(id);
 });
 
+ipcMain.handle('recipe:check-availability', async (_event, recipeId) => {
+  return store.checkRecipeAvailability(recipeId);
+});
+
 ipcMain.handle('recipe:cook', async (_event, recipeId) => {
   try {
     return store.cookRecipe(recipeId);
@@ -82,4 +86,62 @@ ipcMain.handle('recipe:cook', async (_event, recipeId) => {
       state: store.getState()
     };
   }
+});
+
+ipcMain.handle('dialog:confirm-delete', async () => {
+  const result = await dialog.showMessageBox({
+    type: 'warning',
+    title: 'Confirm Delete',
+    message: 'Are you sure you want to delete this item?',
+    buttons: ['Cancel', 'Delete'],
+    defaultId: 1,
+    cancelId: 0,
+    noLink: true
+  });
+
+  // result.response is the index of the clicked button
+  return result.response === 1;
+});
+
+ipcMain.handle('dialog:confirm-unit-change', async () => {
+  const result = await dialog.showMessageBox({
+    type: 'warning',
+    title: 'Change Unit Type?',
+    message:
+      'You are changing the type of unit (e.g., weight to count).\n\n' +
+      'This may change the meaning of the ingredient quantity.\n\n' +
+      'Do you want to continue?',
+    buttons: ['Cancel', 'Continue'],
+    defaultId: 1,
+    cancelId: 0,
+    noLink: true
+  });
+
+  return result.response === 1;
+});
+
+ipcMain.handle('recipe:show-availability', async (_event, recipeId) => {
+  const result = store.checkRecipeAvailability(recipeId);
+
+  let message;
+
+  if (result.canCook) {
+    message = 'All required ingredients are available.\n\nYou can cook this recipe.';
+  } else {
+    message =
+      'Missing or insufficient ingredients:\n\n' +
+      result.missing.map(item => `• ${item}`).join('\n');
+  }
+
+  await dialog.showMessageBox({
+    type: result.canCook ? 'info' : 'warning',
+    title: 'Recipe Availability',
+    message,
+    buttons: ['OK'],   // ✅ stays open until clicked
+    defaultId: 0,
+    noLink: true
+  });
+
+  // Nothing needed by renderer after display
+  return true;
 });

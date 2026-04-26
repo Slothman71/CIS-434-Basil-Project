@@ -9,7 +9,8 @@ const ingredientForm = document.getElementById('ingredient-form');
 const ingredientIdInput = document.getElementById('ingredient-id');
 const ingredientNameInput = document.getElementById('ingredient-name');
 const ingredientQtyInput = document.getElementById('ingredient-qty');
-const ingredientUnitInput = document.getElementById('ingredient-unit');
+const ingredientUnitSelect = document.getElementById('ingredient-unit');
+const ingredientServingLabelInput = document.getElementById('ingredient-serving-label');
 const ingredientCancelBtn = document.getElementById('ingredient-cancel');
 const ingredientList = document.getElementById('ingredient-list');
 
@@ -19,12 +20,23 @@ const recipeNameInput = document.getElementById('recipe-name');
 const recipeNotesInput = document.getElementById('recipe-notes');
 const recipeIngredientSelect = document.getElementById('recipe-ingredient-select');
 const recipeIngredientQty = document.getElementById('recipe-ingredient-qty');
+const recipeIngredientUnitSelect = document.getElementById('recipe-ingredient-unit');
 const addRecipeIngredientBtn = document.getElementById('add-recipe-ingredient');
 const recipeIngredientPreview = document.getElementById('recipe-ingredient-preview');
 const recipeCancelBtn = document.getElementById('recipe-cancel');
 const recipeList = document.getElementById('recipe-list');
 
 const messageBox = document.getElementById('message');
+
+
+ingredientUnitSelect.addEventListener('change', () => {
+  ingredientServingLabelInput.style.display =
+    ingredientUnitSelect.value === 'count' ? 'block' : 'none';
+});
+
+ingredientServingLabelInput.style.display =
+  ingredientUnitSelect.value === 'count' ? 'block' : 'none';
+
 
 function showMessage(text) {
   messageBox.textContent = text;
@@ -57,8 +69,34 @@ function resetIngredientForm() {
   ingredientIdInput.value = '';
   ingredientNameInput.value = '';
   ingredientQtyInput.value = '';
-  ingredientUnitInput.value = '';
+  ingredientServingLabelInput.value = '';
+  ingredientUnitSelect.value = 'g';
 }
+
+
+const UNIT_TYPE_MAP = {
+  // Weight
+  g: 'weight',
+  kg: 'weight',
+  oz: 'weight',
+  lb: 'weight',
+
+  // Volume
+  ml: 'volume',
+  l: 'volume',
+  floz: 'volume',
+
+  tsp: 'volume',
+  tbsp: 'volume',
+  cup: 'volume',
+  pint: 'volume',
+  gallon: 'volume',
+
+
+  // Count
+  count: 'count'
+};
+
 
 function resetRecipeForm() {
   recipeIdInput.value = '';
@@ -66,11 +104,15 @@ function resetRecipeForm() {
   recipeNotesInput.value = '';
   currentRecipeIngredients = [];
   recipeIngredientQty.value = '';
+  recipeIngredientSelect.value = '';
+  recipeIngredientUnitSelect.innerHTML =
+    '<option value="">Unit</option>';
+  recipeIngredientUnitSelect.disabled = true;
   renderRecipeIngredientPreview();
 }
 
 function renderIngredientOptions() {
-  recipeIngredientSelect.innerHTML = '';
+  recipeIngredientSelect.innerHTML = '<option value="" disabled selected>-Select ingredient-</option>';
 
   if (state.ingredients.length === 0) {
     const option = document.createElement('option');
@@ -81,9 +123,15 @@ function renderIngredientOptions() {
   }
 
   for (const ingredient of state.ingredients) {
+    const unitLabel =
+      ingredient.displayUnit === 'count'
+        ? (ingredient.servingLabel || 'count')
+        : ingredient.displayUnit;
     const option = document.createElement('option');
     option.value = ingredient.id;
-    option.textContent = `${ingredient.name} (${ingredient.quantity} ${ingredient.unit} in pantry)`;
+
+
+    option.textContent = `${ingredient.name} (${ingredient.displayQuantity} ${unitLabel} in pantry)`;
     recipeIngredientSelect.appendChild(option);
   }
 }
@@ -100,9 +148,20 @@ function renderIngredients() {
     const card = document.createElement('div');
     card.className = 'card';
 
+    let unitLabel;
+
+    if (ingredient.displayUnit === 'count') {
+      // Use serving label if provided
+      unitLabel = ingredient.servingLabel
+        ? ingredient.servingLabel
+        : 'count';
+    } else {
+      unitLabel = ingredient.displayUnit;
+    }
+
     card.innerHTML = `
       <h3>${escapeHtml(ingredient.name)}</h3>
-      <div class="meta">Quantity: ${ingredient.quantity} ${escapeHtml(ingredient.unit)}</div>
+      <div class="meta">Quantity: ${ingredient.displayQuantity} ${escapeHtml(unitLabel)}</div>
       <div class="item-actions">
         <button class="secondary" data-action="edit-ingredient" data-id="${ingredient.id}">Edit</button>
         <button class="danger" data-action="delete-ingredient" data-id="${ingredient.id}">Delete</button>
@@ -123,11 +182,18 @@ function renderRecipeIngredientPreview() {
 
   for (const item of currentRecipeIngredients) {
     const div = document.createElement('div');
+
+    const unitLabel =
+      item.unit === 'count'
+        ? (item.servingLabel || 'count')
+        : item.unit;
+
+
     div.className = 'recipe-item';
     div.innerHTML = `
       <div>
         <strong>${escapeHtml(item.ingredientName)}</strong><br />
-        ${item.quantity} ${escapeHtml(item.unit)}
+        ${item.quantity} ${escapeHtml(unitLabel)}
       </div>
       <div>
         <button class="danger" data-action="remove-recipe-ingredient" data-id="${item.ingredientId}">Remove</button>
@@ -151,11 +217,21 @@ function renderRecipes() {
 
     const ingredientsHtml = recipe.ingredients.length
       ? recipe.ingredients
-          .map(
-            (ri) =>
-              `<li>${escapeHtml(ri.ingredientName)} - ${ri.quantity} ${escapeHtml(ri.unit)}</li>`
-          )
-          .join('')
+        .map((ri) => {
+          // ✅ Compute unit label PER ingredient
+          const unitLabel =
+            ri.displayUnit === 'count'
+              ? (ri.servingLabel || 'count')
+              : ri.displayUnit;
+
+          return `
+              <li>
+                ${escapeHtml(ri.ingredientName)} -
+                ${ri.displayQuantity} ${escapeHtml(unitLabel)}
+              </li>
+            `;
+        })
+        .join('')
       : '<li>No ingredients</li>';
 
     card.innerHTML = `
@@ -166,12 +242,44 @@ function renderRecipes() {
       <div class="item-actions">
         <button class="success" data-action="cook-recipe" data-id="${recipe.id}">Cook</button>
         <button class="secondary" data-action="edit-recipe" data-id="${recipe.id}">Edit</button>
+        <button class="secondary" data-action="check-availability" data-id="${recipe.id}">Check</button>
         <button class="danger" data-action="delete-recipe" data-id="${recipe.id}">Delete</button>
       </div>
     `;
 
     recipeList.appendChild(card);
   }
+}
+
+function populateRecipeUnitOptions(pantryIngredient) {
+  recipeIngredientUnitSelect.innerHTML = '';
+  recipeIngredientUnitSelect.disabled = false;
+
+  const type = UNIT_TYPE_MAP[pantryIngredient.displayUnit];
+
+  // ❌ Count cannot change units
+  if (type === 'count') {
+    const option = document.createElement('option');
+    option.value = 'count';
+    option.textContent = pantryIngredient.servingLabel || 'count';
+    recipeIngredientUnitSelect.appendChild(option);
+    recipeIngredientUnitSelect.disabled = true;
+    return;
+  }
+
+
+
+  for (const [unit, unitType] of Object.entries(UNIT_TYPE_MAP)) {
+    if (unitType === type) {
+      const option = document.createElement('option');
+      option.value = unit;
+      option.textContent = unit;
+      recipeIngredientUnitSelect.appendChild(option);
+    }
+  }
+
+  // Default to pantry unit
+  recipeIngredientUnitSelect.value = pantryIngredient.displayUnit;
 }
 
 ingredientForm.addEventListener('submit', async (event) => {
@@ -181,12 +289,35 @@ ingredientForm.addEventListener('submit', async (event) => {
     id: ingredientIdInput.value.trim(),
     name: ingredientNameInput.value.trim(),
     quantity: ingredientQtyInput.value,
-    unit: ingredientUnitInput.value.trim()
+    unit: ingredientUnitSelect.value,
+    servingLabel: ingredientServingLabelInput.value.trim()
   };
 
   try {
+    if (payload.id) {
+      const existing = state.ingredients.find(i => i.id === payload.id);
+
+      if (existing) {
+        const oldType = UNIT_TYPE_MAP[existing.displayUnit];
+        const newType = UNIT_TYPE_MAP[payload.unit];
+
+        if (oldType !== newType) {
+          const confirmed = await window.pantryAPI.confirmUnitChange();
+
+          if (!confirmed) {
+            return; // ❌ User canceled – do nothing
+          }
+        }
+      }
+    }
+
+    if (payload.unit !== 'count') {
+      payload.servingLabel = '';
+    }
+
     let result;
     if (payload.id) {
+
       result = await window.pantryAPI.updateIngredient(payload);
       showMessage('Ingredient updated.');
     } else {
@@ -198,7 +329,7 @@ ingredientForm.addEventListener('submit', async (event) => {
     resetIngredientForm();
     renderAll();
   } catch (error) {
-    alert(error.message);
+    showMessage(error.message);
   }
 });
 
@@ -219,12 +350,14 @@ ingredientList.addEventListener('click', async (event) => {
 
     ingredientIdInput.value = ingredient.id;
     ingredientNameInput.value = ingredient.name;
-    ingredientQtyInput.value = ingredient.quantity;
-    ingredientUnitInput.value = ingredient.unit;
+    ingredientQtyInput.value = ingredient.displayQuantity;
+    ingredientUnitSelect.value = ingredient.displayUnit;
+    ingredientServingLabelInput.value = ingredient.servingLabel || '';
   }
 
   if (action === 'delete-ingredient') {
-    if (!confirm('Delete this ingredient? It will also be removed from recipes.')) return;
+    const confirmed = await window.pantryAPI.confirmDelete();
+    if (!confirmed) return;
 
     const result = await window.pantryAPI.deleteIngredient(id);
     state = result.state;
@@ -233,41 +366,58 @@ ingredientList.addEventListener('click', async (event) => {
   }
 });
 
+recipeIngredientSelect.addEventListener('change', () => {
+  const ingredientId = recipeIngredientSelect.value;
+  const pantryIngredient =
+    state.ingredients.find(i => i.id === ingredientId);
+
+  if (!pantryIngredient) return;
+
+  populateRecipeUnitOptions(pantryIngredient);
+});
+
 addRecipeIngredientBtn.addEventListener('click', () => {
   const ingredientId = recipeIngredientSelect.value;
   const qty = Number(recipeIngredientQty.value);
+  const unit = recipeIngredientUnitSelect.value;
 
   if (!ingredientId) {
-    alert('Select an ingredient first.');
+    showMessage('Select an ingredient first.');
     return;
   }
 
   if (!Number.isFinite(qty) || qty <= 0) {
-    alert('Enter a valid amount needed.');
+    showMessage('Enter a valid amount needed.');
     return;
   }
 
-  const pantryIngredient = state.ingredients.find((i) => i.id === ingredientId);
+  const pantryIngredient = state.ingredients.find(i => i.id === ingredientId);
   if (!pantryIngredient) {
-    alert('Selected ingredient was not found.');
+    showMessage('Selected ingredient was not found.');
     return;
   }
 
-  const existing = currentRecipeIngredients.find((item) => item.ingredientId === ingredientId);
+  const existing = currentRecipeIngredients.find(
+    item => item.ingredientId === ingredientId
+  );
+
   if (existing) {
+    // ✅ keep same unit; store will convert later
     existing.quantity = Number((existing.quantity + qty).toFixed(3));
   } else {
     currentRecipeIngredients.push({
       ingredientId: pantryIngredient.id,
       ingredientName: pantryIngredient.name,
-      quantity: qty,
-      unit: pantryIngredient.unit
+      quantity: qty,   // ✅ display quantity
+      unit,             // ✅ same-type unit
+      servingLabel: pantryIngredient.servingLabel || null
     });
   }
 
   recipeIngredientQty.value = '';
   renderRecipeIngredientPreview();
 });
+
 
 recipeIngredientPreview.addEventListener('click', (event) => {
   const button = event.target.closest('button');
@@ -291,7 +441,16 @@ recipeForm.addEventListener('submit', async (event) => {
     notes: recipeNotesInput.value.trim(),
     ingredients: currentRecipeIngredients.map((item) => ({
       ingredientId: item.ingredientId,
-      quantity: item.quantity
+
+      // ✅ math (store will convert to base units)
+      quantity: item.quantity,
+      unit: item.unit,
+
+      // ✅ display (must round-trip for edit mode)
+      displayQuantity: item.quantity,
+      displayUnit: item.unit,
+      servingLabel: item.servingLabel || null
+
     }))
   };
 
@@ -309,7 +468,7 @@ recipeForm.addEventListener('submit', async (event) => {
     resetRecipeForm();
     renderAll();
   } catch (error) {
-    alert(error.message);
+    showMessage(error.message);
   }
 });
 
@@ -328,21 +487,42 @@ recipeList.addEventListener('click', async (event) => {
     const recipe = state.recipes.find((r) => r.id === id);
     if (!recipe) return;
 
-    recipeIdInput.value = recipe.id;
-    recipeNameInput.value = recipe.name;
-    recipeNotesInput.value = recipe.notes || '';
     currentRecipeIngredients = recipe.ingredients.map((ri) => ({
       ingredientId: ri.ingredientId,
       ingredientName: ri.ingredientName,
-      quantity: ri.quantity,
-      unit: ri.unit
+      // ✅ restore display values
+      quantity: ri.displayQuantity,
+      unit: ri.displayUnit,
+      // ✅ restore semantic label for count
+      servingLabel: ri.servingLabel || null
     }));
+
+    if (currentRecipeIngredients.length > 0) {
+      const first = currentRecipeIngredients[0];
+      recipeIngredientSelect.value = first.ingredientId;
+      const pantryIngredient =
+        state.ingredients.find(i => i.id === first.ingredientId);
+
+      if (pantryIngredient) {
+        populateRecipeUnitOptions(pantryIngredient);
+      }
+    }
+
+    recipeIdInput.value = recipe.id;
+    recipeNameInput.value = recipe.name;
+    recipeNotesInput.value = recipe.notes || '';
+
 
     renderRecipeIngredientPreview();
   }
 
+  if (action === 'check-availability') {
+    await window.pantryAPI.showRecipeAvailability(id);
+  }
+
   if (action === 'delete-recipe') {
-    if (!confirm('Delete this recipe?')) return;
+    const confirmed = await window.pantryAPI.confirmDelete();
+    if (!confirmed) return;
 
     const result = await window.pantryAPI.deleteRecipe(id);
     state = result.state;

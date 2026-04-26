@@ -3,6 +3,25 @@ const path = require('node:path');
 const { app } = require('electron');
 const crypto = require('node:crypto');
 
+const UNIT_DEFINITIONS = {
+  g: { base: 'g', factor: 1 },
+  kg: { base: 'g', factor: 1000 },
+  oz: { base: 'g', factor: 28.3495 },
+  lb: { base: 'g', factor: 453.592 },
+
+  ml: { base: 'ml', factor: 1 },
+  l: { base: 'ml', factor: 1000 },
+  floz: { base: 'ml', factor: 29.5735 },
+  tsp: { base: 'ml', factor: 4.92892 },
+  tbsp: { base: 'ml', factor: 14.7868 },
+  cup: { base: 'ml', factor: 236.588 },
+  pint: { base: 'ml', factor: 473.176 },
+  gallon: { base: 'ml', factor: 3785.41 },
+
+
+  count: { base: 'count', factor: 1 }
+};
+
 class Store {
   constructor() {
     this.filePath = path.join(app.getPath('userData'), 'pantry-data.json');
@@ -62,6 +81,20 @@ class Store {
     return String(name || '').trim();
   }
 
+  getUnitDefinition(unit) {
+    const def = UNIT_DEFINITIONS[unit.toLowerCase()];
+    if (!def) {
+      throw new Error(`Unsupported unit: ${unit}`);
+    }
+    return def;
+  }
+
+  convertToBase(quantity, unit) {
+    const def = this.getUnitDefinition(unit);
+    return Number((quantity * def.factor).toFixed(3));
+  }
+
+
   normalizeUnit(unit) {
     return String(unit || '').trim();
   }
@@ -82,10 +115,95 @@ class Store {
     return this.state.recipes.find((item) => item.id === id);
   }
 
+  formatShortage(req, pantryItem, type = 'insufficient') {
+    // ✅ Missing pantry item
+    if (type === 'missing' || !pantryItem) {
+      return `${req.ingredientName} (missing from pantry)`;
+    }
+
+    // ✅ Unit mismatch
+    if (type === 'unit-mismatch') {
+      return `${req.ingredientName} (unit mismatch)`;
+    }
+
+    const baseShortage = req.quantity - pantryItem.quantity;
+
+    // Safety fallback
+    if (baseShortage <= 0) {
+      return null;
+    }
+
+    const unitDef = UNIT_DEFINITIONS[req.displayUnit];
+
+    // Fallback if unit definition is missing (should never happen)
+    if (!unitDef) {
+      return `Not enough ${req.ingredientName}.`;
+    }
+
+    const displayShortage = baseShortage / unitDef.factor;
+    const rounded = Number(displayShortage.toFixed(2));
+
+    // ✅ Count units use serving labels
+    if (req.displayUnit === 'count') {
+      const label = req.servingLabel || 'count';
+
+
+      return `Not enough ${req.ingredientName}. Need ${rounded} ${label} more.`;
+    }
+
+    // ✅ Weight / volume units
+    return `Not enough ${req.ingredientName}. Need ${rounded} ${req.displayUnit} more.`;
+  }
+
+  checkAvailabilityCore(recipeId) {
+    const recipe = this.findRecipeById(recipeId);
+    if (!recipe) throw new Error('Recipe not found.');
+
+    const shortages = [];
+
+    for (const req of recipe.ingredients) {
+      const pantryItem = this.findIngredientById(req.ingredientId);
+
+      if (!pantryItem) {
+        shortages.push({
+          req,
+          pantryItem: null,
+          type: 'missing'
+        });
+        continue;
+      }
+
+      if (pantryItem.baseUnit !== req.baseUnit) {
+        shortages.push({
+          req,
+          pantryItem,
+          type: 'unit-mismatch'
+        });
+        continue;
+      }
+
+      if (pantryItem.quantity < req.quantity) {
+        shortages.push({
+          req,
+          pantryItem,
+          type: 'insufficient'
+        });
+      }
+    }
+
+    return shortages;
+  }
+
   addIngredient(ingredient) {
     const name = this.normalizeName(ingredient.name);
-    const unit = this.normalizeUnit(ingredient.unit);
     const quantity = this.toNumber(ingredient.quantity);
+    const unit = this.normalizeUnit(ingredient.unit);
+
+    const baseQty = this.convertToBase(quantity, unit);
+    const def = this.getUnitDefinition(unit);
+    const servingLabel = this.normalizeName(ingredient.servingLabel);
+    const displayQuantity = quantity;
+    const displayUnit = unit;
 
     if (!name) throw new Error('Ingredient name is required.');
     if (!unit) throw new Error('Ingredient unit is required.');
@@ -93,8 +211,11 @@ class Store {
     const newIngredient = {
       id: this.createId(),
       name,
-      quantity,
-      unit
+      quantity: baseQty,              // ✅ base units (math)
+      baseUnit: def.base,              // g / ml / count
+      displayQuantity,                 // ✅ what user entered
+      displayUnit,                     // ✅ what user chose
+      servingLabel: servingLabel || null
     };
 
     this.state.ingredients.push(newIngredient);
@@ -111,15 +232,21 @@ class Store {
     if (!existing) throw new Error('Ingredient not found.');
 
     const name = this.normalizeName(ingredient.name);
-    const unit = this.normalizeUnit(ingredient.unit);
     const quantity = this.toNumber(ingredient.quantity);
+    const unit = this.normalizeUnit(ingredient.unit);
+    const servingLabel = this.normalizeName(ingredient.servingLabel);
+    const baseQty = this.convertToBase(quantity, unit);
+    const def = this.getUnitDefinition(unit);
 
     if (!name) throw new Error('Ingredient name is required.');
     if (!unit) throw new Error('Ingredient unit is required.');
 
     existing.name = name;
-    existing.quantity = quantity;
-    existing.unit = unit;
+    existing.quantity = baseQty;          // ✅ base units
+    existing.baseUnit = def.base;          // ✅ g / ml / count
+    existing.displayQuantity = quantity;  // ✅ user-entered value
+    existing.displayUnit = unit;           // ✅ user-selected unit
+    existing.servingLabel = servingLabel || null;
 
     this.save();
 
@@ -153,25 +280,52 @@ class Store {
 
     const ingredients = Array.isArray(recipe.ingredients)
       ? recipe.ingredients.map((ri) => {
-          const ingredientId = String(ri.ingredientId || '').trim();
-          const quantity = this.toNumber(ri.quantity);
+        const ingredientId = String(ri.ingredientId || '').trim();
+        const displayUnit = this.normalizeUnit(ri.unit);
+        const quantity = this.toNumber(ri.quantity);
 
-          if (!ingredientId) {
-            throw new Error('Each recipe ingredient must reference a pantry ingredient.');
-          }
+        if (!ingredientId) {
+          throw new Error('Each recipe ingredient must reference a pantry ingredient.');
+        }
 
-          const pantryIngredient = this.findIngredientById(ingredientId);
-          if (!pantryIngredient) {
-            throw new Error('A selected pantry ingredient no longer exists.');
-          }
+        if (!displayUnit) {
+          throw new Error('Recipe ingredient unit is required.');
+        }
 
-          return {
-            ingredientId,
-            ingredientName: pantryIngredient.name,
-            quantity,
-            unit: pantryIngredient.unit
-          };
-        })
+        const pantryIngredient = this.findIngredientById(ingredientId);
+        if (!pantryIngredient) {
+          throw new Error('A selected pantry ingredient no longer exists.');
+        }
+
+        const unitDef = this.getUnitDefinition(displayUnit);
+
+        // ✅ Enforce same UNIT TYPE (weight, volume, count)
+        if (pantryIngredient.baseUnit !== unitDef.base) {
+          throw new Error(
+            `Invalid unit for ${pantryIngredient.name}. Unit must match ingredient type.`
+          );
+        }
+
+        const convertedQty = this.convertToBase(quantity, displayUnit);
+
+        return {
+          ingredientId,
+          ingredientName: pantryIngredient.name,
+
+          // ✅ base units (for deduction)
+          quantity: convertedQty,
+          baseUnit: pantryIngredient.baseUnit,
+
+          // ✅ display values (for UI)
+          displayQuantity: quantity,
+          displayUnit,
+
+          // ✅ ONLY needed for count units
+          servingLabel: pantryIngredient.servingLabel || null
+
+        };
+
+      })
       : [];
 
     return { name, notes, ingredients };
@@ -224,35 +378,48 @@ class Store {
     };
   }
 
+  checkRecipeAvailability(recipeId) {
+    const shortages = this.checkAvailabilityCore(recipeId);
+
+    const missing = shortages
+      .map(({ req, pantryItem,type }) => this.formatShortage(req, pantryItem, type))
+      .filter(Boolean);
+
+    return {
+      canCook: missing.length === 0,
+      missing
+    };
+  }
+
   cookRecipe(recipeId) {
     const recipe = this.findRecipeById(recipeId);
     if (!recipe) throw new Error('Recipe not found.');
 
-    // Validate stock before deducting
-    for (const req of recipe.ingredients) {
-      const pantryItem = this.findIngredientById(req.ingredientId);
+    // ✅ Get ALL shortages at once
+    const shortages = this.checkAvailabilityCore(recipeId)
+      .map(({ req, pantryItem,type }) => this.formatShortage(req, pantryItem, type))
+      .filter(Boolean);
 
-      if (!pantryItem) {
-        throw new Error(`Missing pantry ingredient: ${req.ingredientName}`);
-      }
-
-      if (pantryItem.unit !== req.unit) {
-        throw new Error(
-          `Unit mismatch for ${pantryItem.name}. Pantry has "${pantryItem.unit}" but recipe needs "${req.unit}".`
-        );
-      }
-
-      if (pantryItem.quantity < req.quantity) {
-        throw new Error(
-          `Not enough ${pantryItem.name}. Need ${req.quantity} ${req.unit}, but only have ${pantryItem.quantity} ${pantryItem.unit}.`
-        );
-      }
+    // ❌ If ANY shortages exist, abort cooking
+    if (shortages.length > 0) {
+      throw new Error(
+        `Cannot cook recipe. Missing or insufficient ingredients:\n\n` +
+        shortages.map(s => `• ${s}`).join('\n')
+      );
     }
 
-    // Deduct
+    // ✅ All good — perform deduction
     for (const req of recipe.ingredients) {
       const pantryItem = this.findIngredientById(req.ingredientId);
-      pantryItem.quantity = Number((pantryItem.quantity - req.quantity).toFixed(3));
+      pantryItem.quantity = Number(
+        (pantryItem.quantity - req.quantity).toFixed(3)
+      );
+
+      // ✅ Keep displayQuantity in sync
+      const def = this.getUnitDefinition(pantryItem.displayUnit);
+      pantryItem.displayQuantity = Number(
+        (pantryItem.quantity / def.factor).toFixed(3)
+      );
     }
 
     this.save();
