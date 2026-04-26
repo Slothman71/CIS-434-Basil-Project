@@ -17,6 +17,16 @@
 - Added click-outside and ESC key support to close the pantry form overlay
 - Added expandable recipe cards that reveal details only when selected
 
+- Introduced **Basil branding** across the application, including a custom logo and unified color palette.
+- Added the **Inter font** to improve readability and establish a warm, modern visual tone.
+- Added a **splash screen** that appears on application startup.
+- Added an **animated header background texture** using subtle, long-duration motion.
+- Added **custom logo rendering** in the header with scalable sizing.
+- Added **tagline support** to reinforce application identity and purpose.
+- Added **windowed splash screen lifecycle handling** integrated into the Electron main process.
+- Added **minimum window size constraints** for improved desktop usability.
+
+
 ### Changed
 - Changed ingredient units from a text box to a dropdown menu with grouped unit types
 - Converted ingredient quantities to base units internally while still showing user-entered values
@@ -30,6 +40,18 @@
 - Changed recipe cards to show only the recipe name by default, reducing visual clutter
 - Updated card interaction logic so action buttons appear only when a card is selected
 
+- Renamed the application from **Pantry App** to **Basil**.
+- Replaced the text-based header title with a **custom logo image**.
+- Updated the header background to a **basil-themed gradient** with subtle texture and motion.
+- Refined overall UI typography, spacing, and hierarchy to feel more warm, calm, and home-oriented.
+- Adjusted button sizing and visual density to better suit everyday use.
+- Updated splash screen timing to coordinate cleanly with main window readiness.
+- Improved card hover and active states with subtle elevation and smooth motion.
+- Tightened recipe list spacing for better scanability and reduced visual clutter.
+- Updated application accent colors for consistency with the Basil design system.
+- Improved visual consistency across panels, cards, overlays, and dialogs.
+
+
 ### Fixed
 - Fixed recipes showing incorrect or “undefined” units
 - Fixed unit dropdown not resetting when canceling or editing recipes
@@ -39,3 +61,11 @@
 - Fixed flash of the Pantry form appearing briefly on app load
 - Fixed card action buttons remaining visible after clicking elsewhere
 - Fixed inconsistent form state when canceling or switching tabs
+
+- Fixed duplicate window creation logic in the Electron main process.
+- Fixed inconsistencies in application lifecycle handling on startup.
+- Fixed splash screen flicker and race conditions during app initialization.
+- Fixed layout alignment issues caused by multiple window creation paths.
+- Fixed vertical alignment issues in recipe ingredient action rows.
+- Fixed focus and hover inconsistencies in interactive elements.
+- Fixed visual inconsistencies between light and dark UI regions.

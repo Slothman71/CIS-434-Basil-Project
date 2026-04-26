@@ -4,12 +4,34 @@ const Store = require('./store');
 
 const store = new Store();
 
-function createWindow() {
-  const win = new BrowserWindow({
+let mainWindow;
+let splash;
+
+function createSplash() {
+  splash = new BrowserWindow({
+    width: 600,
+    height: 400,
+    frame: false,
+    transparent: false,
+    resizable: false,
+    alwaysOnTop: true,
+    show: false
+  });
+
+  splash.loadFile('splash.html');
+
+  splash.once('ready-to-show', () => {
+    splash.show();
+  });
+}
+
+function createMainWindow() {
+  mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     minWidth: 1000,
     minHeight: 700,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -17,20 +39,36 @@ function createWindow() {
     }
   });
 
-  win.loadFile('index.html');
+  mainWindow.loadFile('index.html');
+
+  mainWindow.once('ready-to-show', () => {
+    setTimeout(() => {
+      if (splash) splash.close();
+      mainWindow.show();
+    }, 2000); // ✅ 1 second splash
+  });
 }
 
+/* ---------- App Lifecycle ---------- */
 app.whenReady().then(() => {
-  createWindow();
+  createSplash();
+  createMainWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createMainWindow();
+    }
   });
 });
+
+
+
+
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
 
 // ---------- IPC helpers ----------
 function getAppState() {
