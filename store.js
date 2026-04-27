@@ -363,60 +363,68 @@ class Store {
 
     const seenIngredientIds = new Set();
 
-    const ingredients = Array.isArray(recipe.ingredients)
-      ? recipe.ingredients.map((ri) => {
-        const ingredientId = String(ri.ingredientId || '').trim();
-        const displayUnit = this.normalizeUnit(ri.unit);
-        const quantity = this.toNumber(ri.quantity);
-
-        if (!ingredientId) {
-          throw new Error('Each recipe ingredient must reference a pantry ingredient.');
-        }
-
-        if (seenIngredientIds.has(ingredientId)) {
-          throw new Error('Duplicate recipe ingredient. Please enter each ingredient only once.');
-        }
-        seenIngredientIds.add(ingredientId);
-
-        if (!displayUnit) {
-          throw new Error('Recipe ingredient unit is required.');
-        }
-
-        const pantryIngredient = this.findIngredientById(ingredientId);
-        if (!pantryIngredient) {
-          throw new Error('A selected pantry ingredient no longer exists.');
-        }
-
-        const unitDef = this.getUnitDefinition(displayUnit);
-
-        // ✅ Enforce same UNIT TYPE (weight, volume, count)
-        if (pantryIngredient.baseUnit !== unitDef.base) {
-          throw new Error(
-            `Invalid unit for ${pantryIngredient.name}. Unit must match ingredient type.`
-          );
-        }
-
-        const convertedQty = this.convertToBase(quantity, displayUnit);
-
-        return {
-          ingredientId,
-          ingredientName: pantryIngredient.name,
-
-          // ✅ base units (for deduction)
-          quantity: convertedQty,
-          baseUnit: pantryIngredient.baseUnit,
-
-          // ✅ display values (for UI)
-          displayQuantity: quantity,
-          displayUnit,
-
-          // ✅ ONLY needed for count units
-          servingLabel: pantryIngredient.servingLabel || null
-
-        };
-
-      })
+    const rawIngredients = Array.isArray(recipe.ingredients)
+      ? recipe.ingredients
       : [];
+
+    // ✅ ✅ BLOCK EMPTY RECIPES HERE (correct place)
+    if (rawIngredients.length === 0) {
+      throw new Error('A recipe must have at least one ingredient.');
+    }
+
+    const ingredients = rawIngredients.map((ri) => {
+      const ingredientId = String(ri.ingredientId || '').trim();
+      const displayUnit = this.normalizeUnit(ri.unit);
+      const quantity = this.toNumber(ri.quantity);
+
+
+      if (!ingredientId) {
+        throw new Error('Each recipe ingredient must reference a pantry ingredient.');
+      }
+
+      if (seenIngredientIds.has(ingredientId)) {
+        throw new Error('Duplicate recipe ingredient. Please enter each ingredient only once.');
+      }
+      seenIngredientIds.add(ingredientId);
+
+      if (!displayUnit) {
+        throw new Error('Recipe ingredient unit is required.');
+      }
+
+      const pantryIngredient = this.findIngredientById(ingredientId);
+      if (!pantryIngredient) {
+        throw new Error('A selected pantry ingredient no longer exists.');
+      }
+
+      const unitDef = this.getUnitDefinition(displayUnit);
+
+      // ✅ Enforce same UNIT TYPE (weight, volume, count)
+      if (pantryIngredient.baseUnit !== unitDef.base) {
+        throw new Error(
+          `Invalid unit for ${pantryIngredient.name}. Unit must match ingredient type.`
+        );
+      }
+
+      const convertedQty = this.convertToBase(quantity, displayUnit);
+
+      return {
+        ingredientId,
+        ingredientName: pantryIngredient.name,
+
+        // ✅ base units (for deduction)
+        quantity: convertedQty,
+        baseUnit: pantryIngredient.baseUnit,
+
+        // ✅ display values (for UI)
+        displayQuantity: quantity,
+        displayUnit,
+
+        // ✅ ONLY needed for count units
+        servingLabel: pantryIngredient.servingLabel || null
+
+      };
+
+    });
 
     return { name, notes, ingredients };
   }
@@ -493,6 +501,11 @@ class Store {
     const recipe = this.findRecipeById(recipeId);
     if (!recipe) throw new Error('Recipe not found.');
 
+
+    if (!recipe.ingredients || recipe.ingredients.length === 0) {
+      throw new Error('This recipe has no ingredients and cannot be cooked.');
+    }
+
     // ✅ Get ALL shortages at once
     const shortages = this.checkAvailabilityCore(recipeId)
       .map(({ req, pantryItem, type }) => this.formatShortage(req, pantryItem, type))
@@ -519,6 +532,12 @@ class Store {
         (pantryItem.quantity / def.factor).toFixed(3)
       );
     }
+
+
+    this.addHistory(
+      'Cooked Recipe',
+      `Cooked "${recipe.name}"`
+    );
 
     this.save();
 

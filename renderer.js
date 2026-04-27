@@ -112,9 +112,17 @@ function showCenteredError(text) {
   messageBox.textContent = text;
   messageBox.classList.add('show', 'centered-error');
 
+
+  // Fade out first (stay centered)
   setTimeout(() => {
-    messageBox.classList.remove('show', 'centered-error');
+    messageBox.classList.remove('show');
+  }, 2200);
+
+  // Reset layout only after invisible
+  setTimeout(() => {
+    messageBox.classList.remove('centered-error');
   }, 2500);
+
 }
 
 function isDuplicateIngredientError(error) {
@@ -490,7 +498,7 @@ function renderRecipes() {
     card.innerHTML = `
       <h3 class="card-title">${escapeHtml(recipe.name)}</h3>
       <div class="recipe-details">
-      <div class="meta">${escapeHtml(recipe.notes || 'No notes')}</div>
+     
       <div class="meta"><strong>Ingredients:</strong></div>
       <ul>${ingredientsHtml}</ul>
       </div>
@@ -588,7 +596,7 @@ ingredientForm.addEventListener('submit', async (event) => {
     if (isDuplicateIngredientError(error)) {
       showCenteredError('That ingredient is already in your pantry. Please enter a different one.');
     } else {
-      showMessage(error.message);
+      showCenteredError(error.message);
     }
   }
 });
@@ -655,18 +663,18 @@ addRecipeIngredientBtn.addEventListener('click', () => {
   const unit = recipeIngredientUnitSelect.value;
 
   if (!ingredientId) {
-    showMessage('Select an ingredient first.');
+    showCenteredError('Select an ingredient first.');
     return;
   }
 
   if (!Number.isFinite(qty) || qty <= 0) {
-    showMessage('Enter a valid amount needed.');
+    showCenteredError('Enter a valid amount needed.');
     return;
   }
 
   const pantryIngredient = state.ingredients.find(i => i.id === ingredientId);
   if (!pantryIngredient) {
-    showMessage('Selected ingredient was not found.');
+    showCenteredError('Selected ingredient was not found.');
     return;
   }
 
@@ -675,17 +683,20 @@ addRecipeIngredientBtn.addEventListener('click', () => {
   );
 
   if (existing) {
-    // ✅ keep same unit; store will convert later
-    existing.quantity = Number((existing.quantity + qty).toFixed(3));
+    // ✅ FIX: replace quantity & unit instead of adding
+    existing.quantity = qty;
+    existing.unit = unit;
+    existing.servingLabel = pantryIngredient.servingLabel || null;
   } else {
     currentRecipeIngredients.push({
       ingredientId: pantryIngredient.id,
       ingredientName: pantryIngredient.name,
-      quantity: qty,   // ✅ display quantity
-      unit,             // ✅ same-type unit
+      quantity: qty,
+      unit,
       servingLabel: pantryIngredient.servingLabel || null
     });
   }
+
 
   recipeIngredientQty.value = '';
   renderRecipeIngredientPreview();
@@ -707,6 +718,11 @@ recipeIngredientPreview.addEventListener('click', (event) => {
 
 recipeForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+
+  if (currentRecipeIngredients.length === 0) {
+    showCenteredError('Add at least one ingredient before saving the recipe.');
+    return;
+  }
 
   const payload = {
     id: recipeIdInput.value.trim(),
@@ -742,7 +758,7 @@ recipeForm.addEventListener('submit', async (event) => {
     showRecipeListView();
     renderAll();
   } catch (error) {
-    showMessage(error.message);
+    showCenteredError(error.message);
   }
 });
 
