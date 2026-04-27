@@ -560,3 +560,20 @@ button.danger {
 #recipe-list .card:hover {
   cursor: pointer;
 }
+
+/* --- Cooking Mode (Recipe Notes While Cooking) --- */
+
+.cooking-notes {
+  margin: 14px 0 22px;
+  line-height: 1.6;
+  font-size: 15px;
+  color: var(--color-text);
+}
+
+.cooking-notes p {
+  margin: 0 0 10px;
+}
+
+.cooking-notes p:last-child {
+  margin-bottom: 0;
+}

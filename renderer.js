@@ -4,6 +4,7 @@ let state = {
 };
 
 let currentRecipeIngredients = [];
+let activeCookingRecipe = null;
 
 const pantryHeader = document.getElementById('pantry-header');
 const pantrySearchInput = document.getElementById('pantry-search');
@@ -36,6 +37,12 @@ const addRecipeIngredientBtn = document.getElementById('add-recipe-ingredient');
 const recipeIngredientPreview = document.getElementById('recipe-ingredient-preview');
 const recipeCancelBtn = document.getElementById('recipe-cancel');
 const recipeList = document.getElementById('recipe-list');
+
+const cookingOverlay = document.getElementById('cooking-overlay');
+const cookingTitle = document.getElementById('cooking-title');
+const cookingNotes = document.getElementById('cooking-notes');
+const finishCookingBtn = document.getElementById('finish-cooking-btn');
+const cancelCookingBtn = document.getElementById('cancel-cooking-btn');
 
 const messageBox = document.getElementById('message');
 
@@ -144,6 +151,44 @@ addIngredientBtn.addEventListener('click', () => {
 });
 
 ingredientCancelBtn.addEventListener('click', closePantryForm);
+
+function openCookingView(recipe) {
+  activeCookingRecipe = recipe;
+
+  cookingTitle.textContent = `Cooking: ${recipe.name}`;
+
+  cookingNotes.innerHTML = recipe.notes
+    ? recipe.notes
+      .split('\n')
+      .map(line => `<p>${escapeHtml(line)}</p>`)
+      .join('')
+    : '<p>No cooking notes provided.</p>';
+
+  cookingOverlay.classList.add('open');
+}
+
+function closeCookingView() {
+  activeCookingRecipe = null;
+  cookingOverlay.classList.remove('open');
+}
+
+finishCookingBtn.addEventListener('click', async () => {
+  if (!activeCookingRecipe) return;
+
+  const result = await window.pantryAPI.cookRecipe(activeCookingRecipe.id);
+
+  state = result.state;
+  closeCookingView();
+  renderAll();
+
+  if (result.success) {
+    showMessage(result.message || 'Recipe cooked.');
+  }
+});
+
+cancelCookingBtn.addEventListener('click', () => {
+  closeCookingView();
+});
 
 function showRecipeListView() {
   recipeListView.classList.remove('hidden');
@@ -694,13 +739,19 @@ recipeList.addEventListener('click', async (event) => {
   }
 
   if (action === 'cook-recipe') {
-    const result = await window.pantryAPI.cookRecipe(id);
-    state = result.state;
-    renderAll();
+    const recipe = state.recipes.find(r => r.id === id);
+    if (!recipe) return;
 
-    if (result.success) {
-      showMessage(result.message || 'Recipe cooked.');
+    // ✅ Check availability first
+    const availability = await window.pantryAPI.checkRecipeAvailability(id);
+
+    if (!availability.canCook) {
+      await window.pantryAPI.showRecipeAvailability(id);
+      return;
     }
+
+    // ✅ Enter cooking mode instead of deducting immediately
+    openCookingView(recipe);
   }
 });
 

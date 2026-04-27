@@ -45,7 +45,7 @@ function createMainWindow() {
     setTimeout(() => {
       if (splash) splash.close();
       mainWindow.show();
-    }, 2000); // ✅ 1 second splash
+    }, 2000);
   });
 }
 

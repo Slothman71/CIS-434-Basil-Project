@@ -9,16 +9,16 @@
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  
+
   <title>Basil</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 
 <body>
-<header>
-  <img src="assets/basillogoW.png" alt="Basil" class="logo" />
-  <p>Track pantry ingredients and recipes.</p>
-</header>
+  <header>
+    <img src="assets/basillogoW.png" alt="Basil" class="logo" />
+    <p>Track pantry ingredients and recipes.</p>
+  </header>
 
   <nav class="tabs">
     <button class="tab active" data-tab="pantry">Pantry</button>
@@ -42,114 +42,133 @@
             +
           </button>
         </div>
-</div>
-</section>
+      </div>
+    </section>
 
 
-        <!-- Pantry Form Overlay -->
-        <section id="pantry-form-overlay" class="pantry-overlay">
+    <!-- Pantry Form Overlay -->
+    <section id="pantry-form-overlay" class="pantry-overlay">
 
 
-          <!-- Right panel -->
-          <div class="panel pantry-overlay-panel">
-            <h2 id="pantry-form-title">Add Ingredient</h2>
+      <!-- Right panel -->
+      <div class="panel pantry-overlay-panel">
+        <h2 id="pantry-form-title">Add Ingredient</h2>
 
-            <form id="ingredient-form" class="form">
-              <input type="hidden" id="ingredient-id" />
-              <input id="ingredient-name" type="text" placeholder="Ingredient name" required />
+        <form id="ingredient-form" class="form">
+          <input type="hidden" id="ingredient-id" />
+          <input id="ingredient-name" type="text" placeholder="Ingredient name" required />
+          <div class="inline-row">
+            <input id="ingredient-qty" type="number" min="0" step="0.001" placeholder="Quantity" required />
+
+            <select id="ingredient-unit">
+              <optgroup label="Weight">
+                <option value="g">grams (g)</option>
+                <option value="kg">kilograms (kg)</option>
+                <option value="oz">ounces (oz)</option>
+                <option value="lb">pounds (lb)</option>
+              </optgroup>
+
+              <optgroup label="Volume">
+                <option value="ml">milliliters (ml)</option>
+                <option value="l">liters (l)</option>
+                <option value="floz">fluid ounces (fl oz)</option>
+                <option value="tbsp">tablespoons (tbsp)</option>
+                <option value="cup">cups</option>
+                <option value="pint">pints</option>
+                <option value="gallon">gallons</option>
+              </optgroup>
+
+              <optgroup label="Count">
+                <option value="count">count</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <input id="ingredient-serving-label" type="text" placeholder="Serving label (slice, banana, egg)"
+            style="display: none" />
+
+          <div class="button-row">
+            <button type="submit">Save Ingredient</button>
+            <button type="button" id="ingredient-cancel" class="secondary">Cancel</button>
+          </div>
+        </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Cooking Overlay -->
+    <section id="cooking-overlay" class="pantry-overlay">
+      <div class="panel pantry-overlay-panel">
+        <h2 id="cooking-title">Cooking</h2>
+
+        <div id="cooking-notes" class="cooking-notes">
+          <!-- Recipe notes / steps injected here by JS -->
+        </div>
+
+        <div class="button-row">
+          <button id="finish-cooking-btn" class="success">
+            Finish Cooking
+          </button>
+          <button id="cancel-cooking-btn" class="secondary">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel tab-page hidden" id="tab-recipes">
+      <h2 id="recipe-header">Recipes</h2>
+
+      <div class="recipe-view" id="recipe-list-view">
+        <input id="recipe-search" type="text" placeholder="Search recipes..." class="search-input"
+          aria-label="Search recipes" />
+
+        <div id="recipe-list" class="list"></div>
+        <button id="add-recipe-btn" class="fab">
+          +
+        </button>
+      </div>
+
+      <div class="recipe-view hidden" id="recipe-form-view">
+        <form id="recipe-form" class="form">
+          <input type="hidden" id="recipe-id" />
+          <input id="recipe-name" type="text" placeholder="Recipe name" required />
+          <textarea id="recipe-notes" placeholder="Recipe notes (optional)"></textarea>
+
+          <div class="subsection">
+            <div class="subsection-header">
+              <h3>Recipe Ingredients</h3>
+            </div>
+
+            <div class="recipe-add-row">
+              <!-- ✅ NEW search input -->
+              <input id="recipe-ingredient-search" type="text" placeholder="Search pantry ingredients..."
+                class="search-input" aria-label="Search pantry ingredients for recipe" />
+
+              <select id="recipe-ingredient-select">
+                <option value="" disabled selected>Select ingredient</option>
+              </select>
               <div class="inline-row">
-                <input id="ingredient-qty" type="number" min="0" step="0.001" placeholder="Quantity" required />
-
-                <select id="ingredient-unit">
-                  <optgroup label="Weight">
-                    <option value="g">grams (g)</option>
-                    <option value="kg">kilograms (kg)</option>
-                    <option value="oz">ounces (oz)</option>
-                    <option value="lb">pounds (lb)</option>
-                  </optgroup>
-
-                  <optgroup label="Volume">
-                    <option value="ml">milliliters (ml)</option>
-                    <option value="l">liters (l)</option>
-                    <option value="floz">fluid ounces (fl oz)</option>
-                    <option value="tbsp">tablespoons (tbsp)</option>
-                    <option value="cup">cups</option>
-                    <option value="pint">pints</option>
-                    <option value="gallon">gallons</option>
-                  </optgroup>
-
-                  <optgroup label="Count">
-                    <option value="count">count</option>
-                  </optgroup>
+                <input id="recipe-ingredient-qty" type="number" min="0" step="0.001" placeholder="Amount needed" />
+                <select id="recipe-ingredient-unit" disabled>
+                  <option value="">Unit</option>
                 </select>
               </div>
+              <button type="button" id="add-recipe-ingredient">Add to Recipe</button>
+            </div>
 
-              <input id="ingredient-serving-label" type="text" placeholder="Serving label (slice, banana, egg)"
-                style="display: none" />
-
-              <div class="button-row">
-                <button type="submit">Save Ingredient</button>
-                <button type="button" id="ingredient-cancel" class="secondary">Cancel</button>
-              </div>
-            </form>
-            </aside>
-          </div>
-        </section>
-        
-
-        <section class="panel tab-page hidden" id="tab-recipes">
-          <h2 id="recipe-header">Recipes</h2>
-
-          <div class="recipe-view" id="recipe-list-view">
-            <input id="recipe-search" type="text" placeholder="Search recipes..." class="search-input"
-              aria-label="Search recipes" />
-
-            <div id="recipe-list" class="list"></div>
-            <button id="add-recipe-btn" class="fab">
-              +
-            </button>
+            <div id="recipe-ingredient-preview" class="recipe-items"></div>
           </div>
 
-          <div class="recipe-view hidden" id="recipe-form-view">
-            <form id="recipe-form" class="form">
-              <input type="hidden" id="recipe-id" />
-              <input id="recipe-name" type="text" placeholder="Recipe name" required />
-              <textarea id="recipe-notes" placeholder="Recipe notes (optional)"></textarea>
-
-              <div class="subsection">
-                <div class="subsection-header">
-                  <h3>Recipe Ingredients</h3>
-                </div>
-
-                <div class="recipe-add-row">
-                  <!-- ✅ NEW search input -->
-                  <input id="recipe-ingredient-search" type="text" placeholder="Search pantry ingredients..."
-                    class="search-input" aria-label="Search pantry ingredients for recipe" />
-
-                  <select id="recipe-ingredient-select">
-                    <option value="" disabled selected>Select ingredient</option>
-                  </select>
-                  <div class="inline-row">
-                    <input id="recipe-ingredient-qty" type="number" min="0" step="0.001" placeholder="Amount needed" />
-                    <select id="recipe-ingredient-unit" disabled>
-                      <option value="">Unit</option>
-                    </select>
-                  </div>
-                  <button type="button" id="add-recipe-ingredient">Add to Recipe</button>
-                </div>
-
-                <div id="recipe-ingredient-preview" class="recipe-items"></div>
-              </div>
-
-              <div class="button-row">
-                <button type="submit">Save Recipe</button>
-                <button type="button" id="recipe-cancel" class="secondary">Cancel</button>
-              </div>
-            </form>
+          <div class="button-row">
+            <button type="submit">Save Recipe</button>
+            <button type="button" id="recipe-cancel" class="secondary">Cancel</button>
           </div>
+        </form>
+      </div>
 
 
-        </section>
+    </section>
   </main>
 
   <div id="message" class="message"></div>
