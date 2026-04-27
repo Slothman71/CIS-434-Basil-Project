@@ -45,7 +45,8 @@ class Store {
         //     { ingredientName: 'Milk', quantity: 1.5, unit: 'cups' }
         //   ]
         // }
-      ]
+      ],
+      history: []
     };
   }
 
@@ -58,7 +59,11 @@ class Store {
       }
 
       const raw = fs.readFileSync(this.filePath, 'utf8');
-      return JSON.parse(raw);
+      const loaded = JSON.parse(raw);
+      if (!Array.isArray(loaded.ingredients)) loaded.ingredients = [];
+      if (!Array.isArray(loaded.recipes)) loaded.recipes = [];
+      if (!Array.isArray(loaded.history)) loaded.history = [];
+      return loaded;
     } catch (error) {
       console.error('Failed to load store:', error);
       return this.defaultState();
@@ -66,10 +71,12 @@ class Store {
   }
 
   save() {
+    this.sortState();
     fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2), 'utf8');
   }
 
   getState() {
+    this.sortState();
     return structuredClone(this.state);
   }
 
@@ -77,8 +84,43 @@ class Store {
     return crypto.randomUUID();
   }
 
+  addHistory(type, message) {
+    if (!Array.isArray(this.state.history)) {
+      this.state.history = [];
+    }
+
+    this.state.history.unshift({
+      id: this.createId(),
+      type,
+      message,
+      timestamp: new Date().toISOString()
+    });
+
+    this.state.history = this.state.history.slice(0, 100);
+  }
+
   normalizeName(name) {
     return String(name || '').trim();
+  }
+
+  normalizeKey(name) {
+    return this.normalizeName(name).toLowerCase();
+  }
+
+  sortState() {
+    this.state.ingredients.sort((a, b) =>
+      this.normalizeName(a.name).localeCompare(this.normalizeName(b.name), undefined, { sensitivity: 'base' })
+    );
+
+    this.state.recipes.sort((a, b) =>
+      this.normalizeName(a.name).localeCompare(this.normalizeName(b.name), undefined, { sensitivity: 'base' })
+    );
+
+    for (const recipe of this.state.recipes) {
+      recipe.ingredients.sort((a, b) =>
+        this.normalizeName(a.ingredientName).localeCompare(this.normalizeName(b.ingredientName), undefined, { sensitivity: 'base' })
+      );
+    }
   }
 
   getUnitDefinition(unit) {
@@ -208,6 +250,14 @@ class Store {
     if (!name) throw new Error('Ingredient name is required.');
     if (!unit) throw new Error('Ingredient unit is required.');
 
+    const duplicate = this.state.ingredients.find(
+      (item) => this.normalizeKey(item.name) === this.normalizeKey(name)
+    );
+
+    if (duplicate) {
+      throw new Error('Duplicate ingredient. Please enter a different ingredient name.');
+    }
+
     const newIngredient = {
       id: this.createId(),
       name,
@@ -219,6 +269,7 @@ class Store {
     };
 
     this.state.ingredients.push(newIngredient);
+    this.addHistory('Ingredient', `Added ingredient: ${name}`);
     this.save();
 
     return {
@@ -240,6 +291,16 @@ class Store {
 
     if (!name) throw new Error('Ingredient name is required.');
     if (!unit) throw new Error('Ingredient unit is required.');
+
+    const duplicate = this.state.ingredients.find(
+      (item) => item.id !== existing.id && this.normalizeKey(item.name) === this.normalizeKey(name)
+    );
+
+    if (duplicate) {
+      throw new Error('Duplicate ingredient. Please enter a different ingredient name.');
+    }
+
+    const oldName = existing.name;
 
     existing.name = name;
     existing.quantity = baseQty;          // ✅ base units
@@ -265,6 +326,7 @@ class Store {
     }
 
 
+    this.addHistory('Alteration', `Edited ingredient: ${oldName} → ${name}`);
     this.save();
 
     return {
@@ -274,6 +336,7 @@ class Store {
   }
 
   deleteIngredient(id) {
+    const existing = this.findIngredientById(id);
     this.state.ingredients = this.state.ingredients.filter((item) => item.id !== id);
 
     // Remove deleted ingredient from recipes too
@@ -281,6 +344,9 @@ class Store {
       recipe.ingredients = recipe.ingredients.filter((ri) => ri.ingredientId !== id);
     }
 
+    if (existing) {
+      this.addHistory('Ingredient', `Deleted ingredient: ${existing.name}`);
+    }
     this.save();
 
     return {
@@ -295,6 +361,8 @@ class Store {
 
     if (!name) throw new Error('Recipe name is required.');
 
+    const seenIngredientIds = new Set();
+
     const ingredients = Array.isArray(recipe.ingredients)
       ? recipe.ingredients.map((ri) => {
         const ingredientId = String(ri.ingredientId || '').trim();
@@ -304,6 +372,11 @@ class Store {
         if (!ingredientId) {
           throw new Error('Each recipe ingredient must reference a pantry ingredient.');
         }
+
+        if (seenIngredientIds.has(ingredientId)) {
+          throw new Error('Duplicate recipe ingredient. Please enter each ingredient only once.');
+        }
+        seenIngredientIds.add(ingredientId);
 
         if (!displayUnit) {
           throw new Error('Recipe ingredient unit is required.');
@@ -359,6 +432,7 @@ class Store {
     };
 
     this.state.recipes.push(newRecipe);
+    this.addHistory('Recipe', `Added recipe: ${validated.name}`);
     this.save();
 
     return {
@@ -373,10 +447,13 @@ class Store {
 
     const validated = this.validateRecipe(recipe);
 
+    const oldName = existing.name;
+
     existing.name = validated.name;
     existing.notes = validated.notes;
     existing.ingredients = validated.ingredients;
 
+    this.addHistory('Recipe', `Updated recipe: ${oldName} → ${validated.name}`);
     this.save();
 
     return {
@@ -386,7 +463,11 @@ class Store {
   }
 
   deleteRecipe(id) {
+    const existing = this.findRecipeById(id);
     this.state.recipes = this.state.recipes.filter((item) => item.id !== id);
+    if (existing) {
+      this.addHistory('Recipe', `Deleted recipe: ${existing.name}`);
+    }
     this.save();
 
     return {

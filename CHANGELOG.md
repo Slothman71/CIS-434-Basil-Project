@@ -26,6 +26,16 @@
 - Added **windowed splash screen lifecycle handling** integrated into the Electron main process.
 - Added **minimum window size constraints** for improved desktop usability.
 
+- Added History tab UI with right-side placement
+- Added History panel to display logged events
+- Added Persistent history storage in app data
+- Added Automatic logging for:
+    - Ingredient additions, edits, and deletions
+    - Recipe additions, edits, and deletions
+- Added Timestamp tracking for all history entries
+- Added History rendering system in the UI
+- Added Scrollable history list for large datasets
+- Added Centered duplicate warning message overlay
 
 ### Changed
 - Changed ingredient units from a text box to a dropdown menu with grouped unit types
@@ -51,6 +61,17 @@
 - Updated application accent colors for consistency with the Basil design system.
 - Improved visual consistency across panels, cards, overlays, and dialogs.
 
+- App state now updated to include history array
+- Render pipeline updated to include history rendering
+- Data loading logic updated to support older saves without history
+- Ingredient edit logic updated to track previous values for logging
+- UI layout adjusted to accommodate History tab positioning
+- Styling updated for history entry formatting and readability
+- Ingredient lists now sort alphabetically automatically
+- Recipe lists now sort alphabetically automatically
+- Recipe ingredient lists now sort alphabetically automatically
+- Duplicate ingredient entries are now prevented (case-insensitive)
+- Duplicate ingredient validation added to recipe inputs as a safeguard
 
 ### Fixed
 - Fixed recipes showing incorrect or “undefined” units

@@ -1,6 +1,7 @@
 let state = {
   ingredients: [],
-  recipes: []
+  recipes: [],
+  history: []
 };
 
 let currentRecipeIngredients = [];
@@ -45,6 +46,7 @@ const finishCookingBtn = document.getElementById('finish-cooking-btn');
 const cancelCookingBtn = document.getElementById('cancel-cooking-btn');
 
 const messageBox = document.getElementById('message');
+const historyList = document.getElementById('history-list');
 
 const tabs = document.querySelectorAll('.tab');
 const pages = document.querySelectorAll('.tab-page');
@@ -106,6 +108,25 @@ function showMessage(text) {
   setTimeout(() => messageBox.classList.remove('show'), 2500);
 }
 
+function showCenteredError(text) {
+  messageBox.textContent = text;
+  messageBox.classList.add('show', 'centered-error');
+
+  setTimeout(() => {
+    messageBox.classList.remove('show', 'centered-error');
+  }, 2500);
+}
+
+function isDuplicateIngredientError(error) {
+  return String(error.message || '').toLowerCase().includes('duplicate ingredient');
+}
+
+function sortByName(items, getName) {
+  return [...items].sort((a, b) =>
+    getName(a).localeCompare(getName(b), undefined, { sensitivity: 'base' })
+  );
+}
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll('&', '&amp;')
@@ -127,6 +148,7 @@ function renderAll() {
   renderIngredients();
   renderRecipeIngredientPreview();
   renderRecipes();
+  renderHistory();
 }
 
 
@@ -282,9 +304,12 @@ function renderIngredientOptions() {
   recipeIngredientSelect.innerHTML = '<option value="" disabled selected>-Select ingredient-</option>';
 
 
-  const filteredIngredients = filterBySearch(
-    state.ingredients,
-    recipeIngredientSearchInput.value,
+  const filteredIngredients = sortByName(
+    filterBySearch(
+      state.ingredients,
+      recipeIngredientSearchInput.value,
+      ingredient => ingredient.name
+    ),
     ingredient => ingredient.name
   );
 
@@ -313,9 +338,12 @@ function renderIngredientOptions() {
 function renderIngredients() {
   ingredientList.innerHTML = '';
 
-  const filteredIngredients = filterBySearch(
-    state.ingredients,
-    pantrySearchInput.value,
+  const filteredIngredients = sortByName(
+    filterBySearch(
+      state.ingredients,
+      pantrySearchInput.value,
+      ingredient => ingredient.name
+    ),
     ingredient => ingredient.name
   );
 
@@ -355,7 +383,7 @@ function renderRecipeIngredientPreview() {
     return;
   }
 
-  for (const item of currentRecipeIngredients) {
+  for (const item of sortByName(currentRecipeIngredients, item => item.ingredientName)) {
     const div = document.createElement('div');
 
     const unitLabel =
@@ -378,16 +406,56 @@ function renderRecipeIngredientPreview() {
   }
 }
 
+function formatHistoryTimestamp(timestamp) {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return '';
+
+  return date.toLocaleString([], {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  });
+}
+
+function renderHistory() {
+  if (!historyList) return;
+
+  historyList.innerHTML = '';
+
+  const history = Array.isArray(state.history) ? state.history : [];
+
+  if (history.length === 0) {
+    historyList.innerHTML = '<div class="card">No history yet.</div>';
+    return;
+  }
+
+  for (const entry of history) {
+    const card = document.createElement('div');
+    card.className = 'card history-card';
+    card.innerHTML = `
+      <h3>${escapeHtml(entry.type || 'History')}</h3>
+      <div>${escapeHtml(entry.message || '')}</div>
+      <div class="meta">${escapeHtml(formatHistoryTimestamp(entry.timestamp))}</div>
+    `;
+    historyList.appendChild(card);
+  }
+}
+
 function renderRecipes() {
   recipeList.innerHTML = '';
 
-  const filteredRecipes = filterBySearch(
-    state.recipes,
-    recipeSearchInput.value,
-    recipe =>
-      recipe.name +
-      ' ' +
-      recipe.ingredients.map(i => i.ingredientName).join(' ')
+  const filteredRecipes = sortByName(
+    filterBySearch(
+      state.recipes,
+      recipeSearchInput.value,
+      recipe =>
+        recipe.name +
+        ' ' +
+        recipe.ingredients.map(i => i.ingredientName).join(' ')
+    ),
+    recipe => recipe.name
   );
 
   if (filteredRecipes.length === 0) {
@@ -401,7 +469,7 @@ function renderRecipes() {
     card.className = 'card';
 
     const ingredientsHtml = recipe.ingredients.length
-      ? recipe.ingredients
+      ? sortByName(recipe.ingredients, ri => ri.ingredientName)
         .map((ri) => {
           // ✅ Compute unit label PER ingredient
           const unitLabel =
@@ -517,7 +585,11 @@ ingredientForm.addEventListener('submit', async (event) => {
     closePantryForm();
     renderAll();
   } catch (error) {
-    showMessage(error.message);
+    if (isDuplicateIngredientError(error)) {
+      showCenteredError('That ingredient is already in your pantry. Please enter a different one.');
+    } else {
+      showMessage(error.message);
+    }
   }
 });
 
